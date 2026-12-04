@@ -33,7 +33,9 @@ docs/preview.png        # 预览图
 
 不想手动复制文件？直接下载安装包，双击运行：
 
-**[⬇ SeelenMacDock-Setup.exe](dist/SeelenMacDock-Setup.exe)**（约 176 KB）
+**[⬇ 下载最新版本（Releases）](https://github.com/qichengyu3/Windows-/releases/latest)**
+
+或直接下载仓库内的文件：[SeelenMacDock-Setup.exe](dist/SeelenMacDock-Setup.exe)（约 176 KB）
 
 它会：
 
