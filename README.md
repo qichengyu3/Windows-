@@ -1,0 +1,120 @@
+# Seelen UI · macOS 风格 Dock 主题
+
+给 [Seelen UI](https://github.com/eythaann/Seelen-UI) 的 Dock 加一套 macOS 风格效果，纯 CSS 主题，不改程序、不需要编译。
+
+## 效果
+
+- **透明 / 磨砂底板**：去掉整条深色底和每个图标的方块，图标直接浮在壁纸上
+- **悬停放大**：鼠标放上去，图标以中心为原点放大 1.5 倍并向上突出
+- **邻居散开**：悬停时左右两侧的图标向两边平移让开（默认 48px）
+- **弹簧缓动**：带回弹的 `cubic-bezier` 曲线 + GPU 合成层，接近 macOS 手感
+- **不抖动**：空隙填充 + 悬停判定在容器 + 240ms 离开延迟，鼠标快速扫过不会闪
+
+## 目录
+
+```
+theme/
+  metadata.yml          # 主题声明
+  styles/weg.scss       # 全部效果都在这一个文件里
+install.ps1             # 一键安装（复制 + 加载）
+settings.example.json   # 推荐的 Dock 设置
+```
+
+## 依赖
+
+- Windows 10 / 11
+- Seelen UI **2.8.x**（测试于 2.8.12）
+
+## 安装
+
+### 方式一：脚本
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+脚本会把 `theme/` 复制到 `%APPDATA%\com.seelen.seelen-ui\themes\mac-hover` 并调用 `slu.exe` 加载。
+
+### 方式二：手动
+
+1. 把 `theme/` 整个复制到
+   `%APPDATA%\com.seelen.seelen-ui\themes\mac-hover`
+2. 加载主题：
+
+   ```powershell
+   & "C:\Program Files\Seelen\Seelen UI\slu.exe" resource load theme "$env:APPDATA\com.seelen.seelen-ui\themes\mac-hover\metadata.yml"
+   ```
+
+3. 打开 Seelen 设置（`Win + K`）→ **主题** → 启用 **macOS 悬停放大**
+
+## 推荐的 Dock 设置
+
+编辑 `%APPDATA%\com.seelen.seelen-ui\settings.json`（**先退出 Seelen**，否则会被覆盖）：
+
+```json
+{
+  "byWidget": {
+    "@seelen/weg": {
+      "enabled": true,
+      "hideMode": "Never",
+      "position": "Bottom",
+      "size": 52,
+      "margin": 8,
+      "padding": 8,
+      "spaceBetweenItems": 8
+    },
+    "@seelen/wallpaper-manager": { "enabled": false }
+  }
+}
+```
+
+- `hideMode: "Never"` → Dock 常驻，并且 Seelen 会向系统申请保留区，**最大化窗口会停在 Dock 上方**
+- `size` → 图标大小；保留高度 = `size + padding*2 + margin*2`
+
+### 只在主屏显示 Dock
+
+在 `monitorsV3` 里给副屏关闭 `@seelen/weg`（和可选 `@seelen/fancy-toolbar`）：
+
+```json
+"monitorsV3": {
+  "<副屏的 Seelen MonitorId>": {
+    "byWidget": {
+      "@seelen/weg": { "enabled": false },
+      "@seelen/fancy-toolbar": { "enabled": false }
+    }
+  }
+}
+```
+
+MonitorId 可在 Seelen 日志里看到，形如 `XMI30080_0D_07EA_50`。
+
+## 可调参数
+
+全部在 `theme/styles/weg.scss`：
+
+| 想要 | 改哪里 |
+|---|---|
+| 放大倍数 | `.weg-item-drag-container:hover .weg-item` 的 `scale(1.5)` |
+| 向上突出高度 | 同上的 `translateY(-12px)` |
+| 邻居散开距离 | `translateX(±48px)` |
+| 动画速度 | `transition: transform 520ms / 560ms` |
+| 弹簧回弹 | `cubic-bezier(0.34, 1.56, 0.64, 1)` |
+| 底板磨砂强度 | `.taskbar` 的 `rgba(18,18,24,0.18)` 与 `blur(12px)` |
+| 图标统一底板 | `.weg-item-icon, .weg-item-canvas` 的 `background / border-radius` |
+
+改完重新加载：
+
+```powershell
+& "C:\Program Files\Seelen\Seelen UI\slu.exe" resource load theme "$env:APPDATA\com.seelen.seelen-ui\themes\mac-hover\metadata.yml"
+& "C:\Program Files\Seelen\Seelen UI\slu.exe" restart
+```
+
+## 已知限制
+
+- CSS 主题只能在“进入 / 离开”两种状态之间插值，**做不到 macOS 那种逐帧跟随鼠标的鱼眼效果**；这里是接近的近似实现。
+- Seelen 启动后约 **10~15 秒**才会把 Dock 的保留区注册到系统，刚登录时最大化窗口可能短暂盖住 Dock。
+- 修改 `settings.json` 必须**先退出 Seelen**，否则退出时会被内存里的旧配置覆盖。
+
+## License
+
+MIT

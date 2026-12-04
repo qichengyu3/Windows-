@@ -1,0 +1,25 @@
+{
+  "byWidget": {
+    "@seelen/weg": {
+      "enabled": true,
+      "hideMode": "Never",
+      "position": "Bottom",
+      "size": 52,
+      "margin": 8,
+      "padding": 8,
+      "spaceBetweenItems": 8,
+      "mode": "MinContent"
+    },
+    "@seelen/wallpaper-manager": {
+      "enabled": false
+    }
+  },
+  "monitorsV3": {
+    "<secondary-monitor-id>": {
+      "byWidget": {
+        "@seelen/weg": { "enabled": false },
+        "@seelen/fancy-toolbar": { "enabled": false }
+      }
+    }
+  }
+}

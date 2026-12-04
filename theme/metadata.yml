@@ -1,0 +1,8 @@
+id: "@user/mac-hover"
+metadata:
+  displayName: "macOS 悬停放大"
+  description: "Dock 图标悬停时放大，类似 macOS 的 Dock 效果"
+  tags:
+    - weg
+styles:
+  "@seelen/weg": !include styles/weg.scss
