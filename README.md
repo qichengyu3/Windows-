@@ -117,4 +117,4 @@ MonitorId 可在 Seelen 日志里看到，形如 `XMI30080_0D_07EA_50`。
 
 ## License
 
-MIT
+Apache-2.0
