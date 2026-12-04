@@ -2,6 +2,8 @@
 
 给 [Seelen UI](https://github.com/eythaann/Seelen-UI) 的 Dock 加一套 macOS 风格效果，纯 CSS 主题，不改程序、不需要编译。
 
+![preview](docs/preview.png)
+
 ## 效果
 
 - **透明 / 磨砂底板**：去掉整条深色底和每个图标的方块，图标直接浮在壁纸上
@@ -18,12 +20,28 @@ theme/
   styles/weg.scss       # 全部效果都在这一个文件里
 install.ps1             # 一键安装（复制 + 加载）
 settings.example.json   # 推荐的 Dock 设置
+dist/                   # 打包好的免安装 exe
+docs/preview.png        # 预览图
 ```
 
 ## 依赖
 
 - Windows 10 / 11
 - Seelen UI **2.8.x**（测试于 2.8.12）
+
+## 下载（免安装 / 免编译）
+
+不想手动复制文件？直接下载安装包，双击运行：
+
+**[⬇ SeelenMacDock-Setup.exe](dist/SeelenMacDock-Setup.exe)**（约 176 KB）
+
+它会：
+
+1. 把主题复制到 `%APPDATA%\com.seelen.seelen-ui\themes\mac-hover`
+2. 自动调用 `slu.exe` 加载主题并重启 Seelen
+3. 如果没装 Seelen，会提示先去安装
+
+> 这是未签名的自解压包，Windows SmartScreen 可能提示“未知发布者”，点 **更多信息 → 仍要运行** 即可。
 
 ## 安装
 
