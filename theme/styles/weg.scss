@@ -45,7 +45,7 @@
 /* hover is decided by the container (gap included) */
 .weg-item-drag-container:hover .weg-item {
   transform: translateZ(0) translateY(-12px) scale(1.5) !important;
-  z-index: 9999 !important;
+  z-index: 10 !important;
   transition-delay: 0ms !important;
 }
 

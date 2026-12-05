@@ -219,9 +219,13 @@ def main():
                 bring_to_front(winfo["hwnd"])
                 time.sleep(0.4)
                 if user32.IsHungAppWindow(winfo["hwnd"]) or is_hung(winfo["hwnd"], 600):
-                    log(f"hwnd={winfo['hwnd']} not responding after show -> restarting app")
-                    restart_app(target, pids)
-                    return 0
+                    # give a busy (not dead) app a second chance before killing it
+                    time.sleep(1.5)
+                    if user32.IsHungAppWindow(winfo["hwnd"]) or is_hung(winfo["hwnd"], 800):
+                        log(f"hwnd={winfo['hwnd']} still not responding -> restarting app")
+                        restart_app(target, pids)
+                        return 0
+                    log(f"hwnd={winfo['hwnd']} recovered after wait")
                 log(f"focused hwnd={winfo['hwnd']}")
                 return 0
         log("process running but no usable window, launching anyway")

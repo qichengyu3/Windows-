@@ -172,6 +172,15 @@ def on_object_show(hook, event, hwnd, id_object, id_child, thread_id, event_time
 
 
 def main():
+    # single instance: a second copy would fight over the same windows
+    kernel32.CreateMutexW.restype = w.HANDLE
+    kernel32.CreateMutexW.argtypes = [w.LPVOID, w.BOOL, w.LPCWSTR]
+    ctypes.set_last_error(0)
+    mutex = kernel32.CreateMutexW(None, False, "Local\\SeelenTools.PreviewTopmost")
+    if ctypes.get_last_error() == 183 or not mutex:  # ERROR_ALREADY_EXISTS
+        return
+    globals()["_mutex"] = mutex  # keep the handle alive for the process lifetime
+
     hook_proc = WinEventProc(on_object_show)
     hook = user32.SetWinEventHook(
         EVENT_OBJECT_SHOW, EVENT_OBJECT_SHOW, 0, hook_proc, 0, 0,
