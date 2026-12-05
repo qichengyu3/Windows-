@@ -22,7 +22,7 @@ SW_HIDE = 0
 
 PREVIEW_TITLES = {"应用预览", "App Preview", "App preview", "预览"}
 DOCK_TITLES = {"停靠栏/任务栏", "Dock", "Taskbar"}
-LEAVE_GRACE = 0.08  # seconds outside before hiding
+LEAVE_GRACE = 0.06  # seconds outside before hiding
 
 EnumProc = ctypes.WINFUNCTYPE(w.BOOL, w.HWND, w.LPARAM)
 
@@ -81,7 +81,7 @@ def main():
         previews, docks = scan()
         if not previews:
             left_at = None
-            time.sleep(0.04)
+            time.sleep(0.03)
             continue
 
         pt = w.POINT()
@@ -111,7 +111,7 @@ def main():
                     user32.ShowWindow(hwnd, SW_HIDE)
                     left_at = None
 
-        time.sleep(0.04)
+        time.sleep(0.03)
 
 
 if __name__ == "__main__":
