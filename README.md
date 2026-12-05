@@ -29,15 +29,15 @@ docs/preview.png        # 预览图
 - Windows 10 / 11
 - Seelen UI **2.8.x**（测试于 2.8.12）
 
-## 下载（免安装 / 免编译）
+## 安装
 
-不想手动复制文件？直接下载安装包，双击运行：
+### 方式一：下载 exe（推荐，免编译）
 
 **[⬇ 下载最新版本（Releases）](https://github.com/qichengyu3/Windows-/releases/latest)**
 
 或直接下载仓库内的文件：[SeelenMacDock-Setup.exe](dist/SeelenMacDock-Setup.exe)（约 176 KB）
 
-它会：
+双击运行即可，它会：
 
 1. 把主题复制到 `%APPDATA%\com.seelen.seelen-ui\themes\mac-hover`
 2. 自动调用 `slu.exe` 加载主题并重启 Seelen
@@ -45,9 +45,7 @@ docs/preview.png        # 预览图
 
 > 这是未签名的自解压包，Windows SmartScreen 可能提示“未知发布者”，点 **更多信息 → 仍要运行** 即可。
 
-## 安装
-
-### 方式一：脚本
+### 方式二：脚本
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\install.ps1
@@ -55,7 +53,7 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 
 脚本会把 `theme/` 复制到 `%APPDATA%\com.seelen.seelen-ui\themes\mac-hover` 并调用 `slu.exe` 加载。
 
-### 方式二：手动
+### 方式三：手动
 
 1. 把 `theme/` 整个复制到
    `%APPDATA%\com.seelen.seelen-ui\themes\mac-hover`
@@ -119,7 +117,7 @@ MonitorId 可在 Seelen 日志里看到，形如 `XMI30080_0D_07EA_50`。
 | 邻居散开距离 | `translateX(±48px)` |
 | 动画速度 | `transition: transform 520ms / 560ms` |
 | 弹簧回弹 | `cubic-bezier(0.34, 1.56, 0.64, 1)` |
-| 底板磨砂强度 | `.taskbar` 的 `rgba(18,18,24,0.18)` 与 `blur(12px)` |
+| 底板透明度 | `.taskbar` 的 `rgba(18,18,24,0.30)`（最后一位 0~1） |
 | 图标统一底板 | `.weg-item-icon, .weg-item-canvas` 的 `background / border-radius` |
 
 改完重新加载：
