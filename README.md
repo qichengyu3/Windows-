@@ -221,9 +221,14 @@ relaunch:
 
 它同时负责**快速隐藏**：Seelen 原生在鼠标离开后约 **0.42s** 才收起预览，脚本会在鼠标离开 Dock 栏和预览区 **60ms** 后直接隐藏，实测 **0.42s → 0.10s**。外部隐藏不会影响再次触发（已验证）。
 
-### 每次重启 Seelen 都会弹出「Seelen UI 设置」？
+### 每次重启 / 双击图标都会弹出「Seelen UI 设置」？
 
-`tools/preview-topmost.py` 会在 Seelen 启动后的 **25 秒**内，如果发现「Seelen UI 设置」窗口就自动关掉；25 秒之后你手动打开设置不受影响。想改时间窗就改脚本顶部的 `SETTINGS_GRACE`（秒）。
+有两种触发：
+
+1. **重启 Seelen**（进程 PID 变化）；
+2. **双击桌面/开始菜单的 Seelen 图标**——等于再启动一个实例，Tauri 会直接把设置窗口拉出来。
+
+`tools/preview-topmost.py` 用 WinEvent 钩子在窗口**刚显示时**就关闭它：重启后 25 秒内、以及检测到第二个 `seelen-ui.exe` 时生效。实测二次启动时窗口只存在约 **15ms（一帧）**，基本不可见；正常手动打开设置不受影响。想改时间窗就改脚本顶部的 `SETTINGS_GRACE`（秒）。
 
 ## 已知限制
 
@@ -265,7 +270,7 @@ relaunch:
 - **悬停抖动**：见上面「交互」里的间隙填充 + 240ms 离开延迟。
 - **窗口预览被放大的图标遮挡**：预览是独立窗口，Dock 同为 topmost，Dock 被激活时会盖住它。用 `tools/preview-topmost.py` 在预览出现时把它提到最顶层（约 15 MB、0.05% CPU），见 FAQ。
 - **预览移开后消失太慢**：原生约 0.42s，`tools/preview-topmost.py` 会在鼠标离开 Dock 栏和预览区后 **0.10s 内**隐藏它（实测 0.42s → 0.10s）。
-- **重启后「Seelen UI 设置」自己弹出来**：`tools/preview-topmost.py` 会在 Seelen 启动后 **25 秒内**自动关闭这个窗口；之后你手动打开设置不受影响。
+- **重启/双击图标后「Seelen UI 设置」自己弹出来**：`tools/preview-topmost.py` 用 WinEvent 钩子，在窗口**刚显示时**就关闭——重启后的 25 秒内、以及检测到第二个 `seelen-ui.exe`（双击图标触发）时生效；之后你手动打开设置不受影响。
 
 ### v1.0.0
 - 首个版本：透明 Dock、悬停放大、邻居散开
