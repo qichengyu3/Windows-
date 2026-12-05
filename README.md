@@ -21,6 +21,7 @@ theme/
 install.ps1             # 一键安装（复制 + 加载）
 settings.example.json   # 推荐的 Dock 设置
 tools/dock-focus.py     # 修复“点图标不开窗/弹登录窗”的唤起助手
+tools/preview-topmost.py # 修复“窗口预览被放大图标遮挡”
 dist/                   # 打包好的免安装 exe
 docs/preview.png        # 预览图
 ```
@@ -192,6 +193,18 @@ relaunch:
 
 > 需要 Python 3（自带 `pythonw.exe` 无控制台窗口）。脚本日志在 `%LOCALAPPDATA%\SeelenTools\dock-focus.log`。
 
+### 悬停的窗口预览被放大的图标盖住？
+
+预览（「应用预览」）是一个**独立窗口**，和 Dock 都是 topmost；Dock 被激活时 z 序会跑到预览上面，所以图标会压住预览。
+
+`tools/preview-topmost.py` 每 150ms 检查一次，预览一出现就用 `SetWindowPos(HWND_TOPMOST)` 把它提到最顶层：
+
+```powershell
+"C:\Users\你\AppData\Local\Programs\Python\Python311\pythonw.exe" "C:\path\to\tools\preview-topmost.py"
+```
+
+需要常驻的话，把这条加到 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 即可。实测占用约 15 MB、0.05% CPU。
+
 ## 已知限制
 
 - CSS 主题只能在“进入 / 离开”两种状态之间插值，**做不到 macOS 那种逐帧跟随鼠标的鱼眼效果**；这里是接近的近似实现。
@@ -220,6 +233,7 @@ relaunch:
 - **点了 Dock 图标不打开窗口、右边还多出一个重复图标**：固定项的 `umid`/`path` 和运行窗口对不上，Seelen 会把它当成新应用另建临时图标，固定项则匹配不到窗口。修复：`umid` 置空、`path` 改成实际运行的 exe，重启 Seelen。
 - **微信点图标弹登录窗**：微信关闭后会隐藏主窗口（进程还在），Seelen 只 focus 不会 show，于是重新拉起进程。修复：`path` 对齐 `Weixin.exe`，并用 `tools/dock-focus.py` 接管「先显示隐藏窗口、再置前」。
 - **悬停抖动**：见上面「交互」里的间隙填充 + 240ms 离开延迟。
+- **窗口预览被放大的图标遮挡**：预览是独立窗口，Dock 同为 topmost，Dock 被激活时会盖住它。用 `tools/preview-topmost.py` 在预览出现时把它提到最顶层（约 15 MB、0.05% CPU），见 FAQ。
 
 ### v1.0.0
 - 首个版本：透明 Dock、悬停放大、邻居散开
