@@ -106,6 +106,27 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 
 MonitorId 可在 Seelen 日志里看到，形如 `XMI30080_0D_07EA_50`。
 
+## 性能优化（可选）
+
+Seelen 基于 WebView2，默认每个站点一个进程。开启进程合并可以明显降低内存：
+
+```powershell
+[Environment]::SetEnvironmentVariable('WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS','--process-per-site','User')
+```
+
+重启 Seelen 后生效。实测：
+
+| 指标 | 默认 | 开启后 |
+|---|---|---|
+| 进程数 | 14 | **8** |
+| 内存（工作集） | 1123 MB | **635 MB** |
+| GPU（动态壁纸） | 1.18% | **≈0%** |
+| CPU | — | 0.45% 全机 |
+
+> 该环境变量对其它 WebView2 应用也生效（如 Windows 小组件）；`--process-per-site` 是标准 Chromium 参数，一般安全。
+
+另外建议关掉不用的模块（壁纸、平铺窗口管理等）并把 `pollingInterval` 设为 5，能再省一点。
+
 ## 可调参数
 
 全部在 `theme/styles/weg.scss`：
@@ -136,12 +157,19 @@ MonitorId 可在 Seelen 日志里看到，形如 `XMI30080_0D_07EA_50`。
 ## 更新日志
 
 ### v1.1.0
-- 移除 `backdrop-filter` 磨砂：动态壁纸下 GPU 占用从 ~1.2% 降到 ≈0
-- 悬停放大 1.32 → **1.5 倍**，改为绕图标中心放大并上浮 12px
-- 邻居散开改用 `transform` 平移（48px），不再触发重排
+
+#### 性能
+- 移除 `backdrop-filter` 磨砂：动态壁纸下 **GPU 占用 1.18% → ≈0%**（不再每帧重算模糊）
+- 推荐开启 WebView2 进程合并 `--process-per-site`：**进程 14 → 8**，**内存 1123 MB → 635 MB**（工作集）
+- 关闭用不到的模块（壁纸、平铺窗口管理）、关闭云备份同步、轮询 **3s → 5s**
+- 实测（本机，6 个面板模块开启）：**8 进程 / 635 MB 工作集 / 0.45% CPU / 0% GPU**
+
+#### 交互
+- 悬停放大 1.32 → **1.5 倍**，改为绕图标中心放大并上浮 **12px**
+- 邻居散开改用 `transform` 平移（**48px**），不再触发重排
 - 修复鼠标扫过图标间隙时反复缩放/抖动：
   - 用伪元素填满图标间隙，悬停判定改到容器上
-  - 增加 240ms 离开延迟（hover intent）
+  - 增加 **240ms** 离开延迟（hover intent）
 - 图标增加统一圆角底板
 
 ### v1.0.0
