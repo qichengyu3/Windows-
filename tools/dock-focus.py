@@ -46,7 +46,11 @@ def log(msg):
 TH32CS_SNAPPROCESS = 0x00000002
 INVALID_HANDLE_VALUE = ctypes.c_void_p(-1).value
 SW_SHOW = 5
+SW_SHOWNORMAL = 1
 SW_RESTORE = 9
+SWP_NOSIZE = 0x0001
+SWP_NOMOVE = 0x0002
+SWP_SHOWWINDOW = 0x0040
 
 
 class PROCESSENTRY32W(ctypes.Structure):
@@ -152,7 +156,12 @@ def bring_to_front(hwnd):
     if user32.IsIconic(hwnd):
         user32.ShowWindow(hwnd, SW_RESTORE)
     else:
-        user32.ShowWindow(hwnd, SW_SHOW)
+        user32.ShowWindow(hwnd, SW_SHOWNORMAL)
+
+    user32.SetWindowPos(hwnd, 0, 0, 0, 0, 0,  # HWND_TOP
+                        SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW)
+    # async repaint (never blocks on a hung target)
+    user32.InvalidateRect(hwnd, None, True)
 
     fg = user32.GetForegroundWindow()
     tid_fg = user32.GetWindowThreadProcessId(fg, None)
@@ -166,6 +175,26 @@ def bring_to_front(hwnd):
     finally:
         if attached:
             user32.AttachThreadInput(tid_me, tid_fg, False)
+
+
+def is_hung(hwnd, timeout_ms=400):
+    """True when the window's thread does not answer WM_NULL within timeout."""
+    result = ctypes.c_size_t(0)
+    ok = user32.SendMessageTimeoutW(
+        hwnd, 0x0000, 0, 0, 0x0002, timeout_ms, ctypes.byref(result)  # SMTO_ABORTIFHUNG
+    )
+    return not ok
+
+
+def restart_app(target, pids):
+    """Kill every process of the app, then start it again."""
+    for pid in pids:
+        handle = kernel32.OpenProcess(0x0001, False, pid)  # PROCESS_TERMINATE
+        if handle:
+            kernel32.TerminateProcess(handle, 0)
+            kernel32.CloseHandle(handle)
+    time.sleep(1.5)
+    subprocess.Popen([target], close_fds=True, creationflags=0x00000008)
 
 
 def main():
@@ -188,6 +217,11 @@ def main():
         for winfo in wins:
             if winfo["visible"] or (winfo["title"] and winfo["area"] > 40000):
                 bring_to_front(winfo["hwnd"])
+                time.sleep(0.4)
+                if user32.IsHungAppWindow(winfo["hwnd"]) or is_hung(winfo["hwnd"], 600):
+                    log(f"hwnd={winfo['hwnd']} not responding after show -> restarting app")
+                    restart_app(target, pids)
+                    return 0
                 log(f"focused hwnd={winfo['hwnd']}")
                 return 0
         log("process running but no usable window, launching anyway")

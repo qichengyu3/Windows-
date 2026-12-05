@@ -267,6 +267,7 @@ relaunch:
 #### 故障修复
 - **点了 Dock 图标不打开窗口、右边还多出一个重复图标**：固定项的 `umid`/`path` 和运行窗口对不上，Seelen 会把它当成新应用另建临时图标，固定项则匹配不到窗口。修复：`umid` 置空、`path` 改成实际运行的 exe，重启 Seelen。
 - **微信点图标弹登录窗**：微信关闭后会隐藏主窗口（进程还在），Seelen 只 focus 不会 show，于是重新拉起进程。修复：`path` 对齐 `Weixin.exe`，并用 `tools/dock-focus.py` 接管「先显示隐藏窗口、再置前」。
+- **微信从托盘唤出后卡死（点 X 没反应）**：隐藏太久的窗口被直接 `ShowWindow` 会呈现“假死”，托盘图标走的是微信自己的唤醒逻辑所以能救回来。`tools/dock-focus.py` 现在显示后做响应检测（`IsHungAppWindow` + `WM_NULL` 600ms），不响应就自动重启微信。
 - **悬停抖动**：见上面「交互」里的间隙填充 + 240ms 离开延迟。
 - **窗口预览被放大的图标遮挡**：预览是独立窗口，Dock 同为 topmost，Dock 被激活时会盖住它。用 `tools/preview-topmost.py` 在预览出现时把它提到最顶层（约 15 MB、0.05% CPU），见 FAQ。
 - **预览移开后消失太慢**：原生约 0.42s，`tools/preview-topmost.py` 会在鼠标离开 Dock 栏和预览区后 **0.10s 内**隐藏它（实测 0.42s → 0.10s）。
