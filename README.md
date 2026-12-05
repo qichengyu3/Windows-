@@ -39,11 +39,12 @@ docs/preview.png        # 预览图
 
 或直接下载仓库内的文件：[SeelenMacDock-Setup.exe](dist/SeelenMacDock-Setup.exe)（约 176 KB）
 
-双击运行即可，它会：
+双击运行即可，**缺什么装什么**（需要联网）：
 
-1. 把主题复制到 `%APPDATA%\com.seelen.seelen-ui\themes\mac-hover`
-2. 自动调用 `slu.exe` 加载主题并重启 Seelen
-3. 如果没装 Seelen，会提示先去安装
+1. 检查并安装 **WebView2 运行时**（Seelen 的依赖，已装则跳过）
+2. 没装 Seelen 时，自动从官方 release 下载并**静默安装最新版 Seelen UI**（会弹一次 UAC）
+3. 把主题复制到 `%APPDATA%\com.seelen.seelen-ui\themes\mac-hover`
+4. 调用 `slu.exe` 加载主题并重启 Seelen
 
 > 这是未签名的自解压包，Windows SmartScreen 可能提示“未知发布者”，点 **更多信息 → 仍要运行** 即可。
 
@@ -152,6 +153,14 @@ Seelen 基于 WebView2，默认每个站点一个进程。开启进程合并可�
 
 ## 常见问题
 
+### 下载后双击没反应 / 提示“无法运行”？
+
+1. **SmartScreen**：右键 exe → 属性 → 勾选 **解除锁定** → 确定；或双击后点“更多信息 → 仍要运行”。
+2. **杀软误报**：IExpress 自解压包偶尔会被报毒，加白名单或临时关闭即可。
+3. **需要联网**：安装器会自动下载 WebView2 和 Seelen（约 20~30 MB）；离线环境请先手动装好 Seelen。
+4. **权限**：安装 Seelen 时会弹 UAC，点“是”。
+5. 仍然不行的话，把 `%TEMP%` 里解压出来的 `install.cmd` 手动跑一遍，能看到具体报错。
+
 ### 点了 Dock 图标不打开窗口，右边还多出一个图标？
 
 固定项和运行窗口没“对上号”。Seelen 的匹配规则是：
@@ -214,6 +223,12 @@ relaunch:
 - 修改 `settings.json` 必须**先退出 Seelen**，否则退出时会被内存里的旧配置覆盖。
 
 ## 更新日志
+
+### v1.1.1
+- 安装包改为**开箱即用**：自动检测并安装 **WebView2 运行时** + 最新版 **Seelen UI**，再应用主题
+- 自动识别非默认安装路径（常见路径 / PATH / 运行中的 `seelen-ui` / 注册表）
+- 找不到 Seelen 时给出明确提示，并可一键打开下载页
+- 安装包内含 `find-seelen.ps1`、`install-seelen.ps1`
 
 ### v1.1.0
 
