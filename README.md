@@ -41,7 +41,7 @@ docs/preview.png        # 预览图
 
 | 版本 | 大小 | 说明 |
 |---|---|---|
-| **全量离线版** `SeelenMacDock-Setup-Full.exe` | ~45 MB | 内置 Seelen UI 2.8.12 官方安装包，**无需联网**，双击一次装好 Seelen + 主题 |
+| **离线全量版** `SeelenMacDock-Setup-Full-offline.exe` | ~45 MB | 内置 Seelen UI 2.8.12 官方安装包，**无需联网**，双击一次装好 Seelen + 主题 |
 | 轻量联网版 `SeelenMacDock-Setup.exe` | ~180 KB | 缺什么下什么（WebView2 / Seelen），**需要联网** |
 
 两个版本做的事一样：
@@ -230,7 +230,7 @@ relaunch:
 ## 更新日志
 
 ### v1.2.0
-- 新增**全量离线版** `SeelenMacDock-Setup-Full.exe`（约 45 MB）：内置 Seelen UI 2.8.12 官方安装包，**无需联网**，双击一次装好 Seelen + 主题
+- 新增**离线全量版** `SeelenMacDock-Setup-Full-offline.exe`（约 45 MB）：内置 Seelen UI 2.8.12 官方安装包，**无需联网**，双击一次装好 Seelen + 主题
 - 轻量联网版保留（约 180 KB），两者行为一致
 
 ### v1.1.1
