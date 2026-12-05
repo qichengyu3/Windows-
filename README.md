@@ -37,12 +37,17 @@ docs/preview.png        # 预览图
 
 **[⬇ 下载最新版本（Releases）](https://github.com/qichengyu3/Windows-/releases/latest)**
 
-或直接下载仓库内的文件：[SeelenMacDock-Setup.exe](dist/SeelenMacDock-Setup.exe)（约 176 KB）
+两个版本，按需选一个：
 
-双击运行即可，**缺什么装什么**（需要联网）：
+| 版本 | 大小 | 说明 |
+|---|---|---|
+| **全量离线版** `SeelenMacDock-Setup-Full.exe` | ~45 MB | 内置 Seelen UI 2.8.12 官方安装包，**无需联网**，双击一次装好 Seelen + 主题 |
+| 轻量联网版 `SeelenMacDock-Setup.exe` | ~180 KB | 缺什么下什么（WebView2 / Seelen），**需要联网** |
 
-1. 检查并安装 **WebView2 运行时**（Seelen 的依赖，已装则跳过）
-2. 没装 Seelen 时，自动从官方 release 下载并**静默安装最新版 Seelen UI**（会弹一次 UAC）
+两个版本做的事一样：
+
+1. 检查并安装 **WebView2 运行时**（已装则跳过）
+2. 没装 Seelen 时自动安装（全量版用内置包，轻量版从官方 release 下载）
 3. 把主题复制到 `%APPDATA%\com.seelen.seelen-ui\themes\mac-hover`
 4. 调用 `slu.exe` 加载主题并重启 Seelen
 
@@ -224,6 +229,10 @@ relaunch:
 
 ## 更新日志
 
+### v1.2.0
+- 新增**全量离线版** `SeelenMacDock-Setup-Full.exe`（约 45 MB）：内置 Seelen UI 2.8.12 官方安装包，**无需联网**，双击一次装好 Seelen + 主题
+- 轻量联网版保留（约 180 KB），两者行为一致
+
 ### v1.1.1
 - 安装包改为**开箱即用**：自动检测并安装 **WebView2 运行时** + 最新版 **Seelen UI**，再应用主题
 - 自动识别非默认安装路径（常见路径 / PATH / 运行中的 `seelen-ui` / 注册表）
@@ -259,3 +268,5 @@ relaunch:
 ## License
 
 Apache-2.0
+
+> 全量离线版内置 Seelen UI 官方安装包。Seelen UI 使用 **GPL-3.0** 许可证，源码：https://github.com/eythaann/Seelen-UI
