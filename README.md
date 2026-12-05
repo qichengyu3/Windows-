@@ -20,6 +20,7 @@ theme/
   styles/weg.scss       # 全部效果都在这一个文件里
 install.ps1             # 一键安装（复制 + 加载）
 settings.example.json   # 推荐的 Dock 设置
+tools/dock-focus.py     # 修复“点图标不开窗/弹登录窗”的唤起助手
 dist/                   # 打包好的免安装 exe
 docs/preview.png        # 预览图
 ```
@@ -148,6 +149,49 @@ Seelen 基于 WebView2，默认每个站点一个进程。开启进程合并可�
 & "C:\Program Files\Seelen\Seelen UI\slu.exe" restart
 ```
 
+## 常见问题
+
+### 点了 Dock 图标不打开窗口，右边还多出一个图标？
+
+固定项和运行窗口没“对上号”。Seelen 的匹配规则是：
+
+- 窗口有 `umid` → 只按 `umid` 比；
+- 没有 `umid` → 按 exe 路径比（条目里的 `relaunch.command` 或 `path`）。
+
+对不上时，Seelen 会给这个窗口另建一个**临时图标**（出现在右边），而固定项匹配不到任何窗口，点了自然没反应。
+
+**修复**（先退出 Seelen）：编辑
+`%APPDATA%\com.seelen.seelen-ui\data\seelen-weg\state.yml`，找到该应用条目，把错误的：
+
+```yaml
+umid: WorkBuddy.WorkBuddy        # 对不上窗口的值
+path: ...\TaskBar\WorkBuddy.lnk  # 快捷方式 / 旧版本路径
+```
+
+改成：
+
+```yaml
+umid: null
+path: D:\apps\WorkBuddy\versions\5.12.3\WorkBuddy-app.exe   # 实际运行的 exe
+```
+
+再重启 Seelen，临时图标就会消失，点固定项可正常最小化/还原。
+
+### 微信点开弹登录窗、主窗口出不来？
+
+微信关闭后会**隐藏**主窗口（`visible=False`，进程还在）。Seelen 只会 focus 隐藏窗口，不会 show，于是重新拉起 `Weixin.exe` 弹登录窗。
+
+用 `tools/dock-focus.py` 接管点击：先找隐藏窗口并 `ShowWindow`，再置前；只有进程不存在时才启动。
+
+```yaml
+relaunch:
+  command: C:\Users\你\AppData\Local\Programs\Python\Python311\pythonw.exe
+  args: C:\path\to\tools\dock-focus.py C:\Program Files\Tencent\Weixin\Weixin.exe
+  workingDir: C:\path\to\tools
+```
+
+> 需要 Python 3（自带 `pythonw.exe` 无控制台窗口）。脚本日志在 `%LOCALAPPDATA%\SeelenTools\dock-focus.log`。
+
 ## 已知限制
 
 - CSS 主题只能在“进入 / 离开”两种状态之间插值，**做不到 macOS 那种逐帧跟随鼠标的鱼眼效果**；这里是接近的近似实现。
@@ -171,6 +215,11 @@ Seelen 基于 WebView2，默认每个站点一个进程。开启进程合并可�
   - 用伪元素填满图标间隙，悬停判定改到容器上
   - 增加 **240ms** 离开延迟（hover intent）
 - 图标增加统一圆角底板
+
+#### 故障修复
+- **点了 Dock 图标不打开窗口、右边还多出一个重复图标**：固定项的 `umid`/`path` 和运行窗口对不上，Seelen 会把它当成新应用另建临时图标，固定项则匹配不到窗口。修复：`umid` 置空、`path` 改成实际运行的 exe，重启 Seelen。
+- **微信点图标弹登录窗**：微信关闭后会隐藏主窗口（进程还在），Seelen 只 focus 不会 show，于是重新拉起进程。修复：`path` 对齐 `Weixin.exe`，并用 `tools/dock-focus.py` 接管「先显示隐藏窗口、再置前」。
+- **悬停抖动**：见上面「交互」里的间隙填充 + 240ms 离开延迟。
 
 ### v1.0.0
 - 首个版本：透明 Dock、悬停放大、邻居散开
