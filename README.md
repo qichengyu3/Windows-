@@ -29,7 +29,7 @@ docs/preview.png        # 预览图
 ## 依赖
 
 - Windows 10 / 11
-- Seelen UI **2.8.x**（测试于 2.8.12）
+- Seelen UI **2.8.x**（测试于 2.8.13，**强烈建议 ≥ 2.8.13**：2.8.12 在 Explorer 重启后会丢失 Dock 预留区）
 
 ## 安装
 
@@ -41,7 +41,7 @@ docs/preview.png        # 预览图
 
 | 版本 | 大小 | 说明 |
 |---|---|---|
-| **离线全量版** `SeelenMacDock-Setup-Full-offline.exe` | ~45 MB | 内置 Seelen UI 2.8.12 官方安装包，**无需联网**，双击一次装好 Seelen + 主题 |
+| **离线全量版** `SeelenMacDock-Setup-Full-offline.exe` | ~45 MB | 内置 Seelen UI **2.8.13** 官方安装包，**无需联网**，双击一次装好 Seelen + 主题 |
 | 轻量联网版 `SeelenMacDock-Setup.exe` | ~180 KB | 缺什么下什么（WebView2 / Seelen），**需要联网** |
 
 两个版本做的事一样：
@@ -237,6 +237,13 @@ relaunch:
 - 修改 `settings.json` 必须**先退出 Seelen**，否则退出时会被内存里的旧配置覆盖。
 
 ## 更新日志
+
+### v1.2.2
+- **修复 Explorer 重启后 Dock 被最大化窗口盖住**：离线全量版内置的 Seelen UI 升级到 **2.8.13**，该版本修复了 Explorer 重启后 Dock/顶栏的屏幕预留区丢失问题（Seelen-UI #2056），同时修复托盘图标恢复（#2057）和原生任务栏乱弹（#2043/#2066）
+- 如果本机已装 2.8.12：重启一次 Seelen 可临时恢复预留区，但每次 Explorer 异常重启都会复发，建议升级到 2.8.13
+- 唤醒助手 `dock-focus.py` 修复：
+  - **微信**：不再强行 `ShowWindow`（会跟 Qt 状态机冲突导致假死），也不再重拉 exe（会弹新登录框）；改为发送微信官方全局唤起快捷键 `Ctrl+Alt+W`
+  - **酷狗音乐**：排除 `AsyncDNSWindow` 等后台辅助窗口，锁定 `kugou_ui` 主窗，点 Dock 图标一次即可唤起主窗
 
 ### v1.2.1
 - **供应链安全**：联网安装前校验 Seelen 安装包的 Windows 数字签名，签名无效直接中止

@@ -33,6 +33,30 @@ ALIASES = {
     "workbuddy": r"D:\apps\WorkBuddy\versions\5.12.3\WorkBuddy-app.exe",
 }
 
+# Apps that expose their own global wake hotkey. For these we MUST NOT:
+#   - re-launch the exe (Weixin opens a NEW login window instead of focusing)
+#   - force ShowWindow on a hidden window (fights Qt show-hide state machine
+#     and freezes the UI — the original "Weixin hangs" bug)
+# Instead we send the app's own wake hotkey, which is its sanctioned wake path.
+HOTKEY_WAKE = {
+    "weixin": ((0x11, 0x12, 0x57),),  # Ctrl + Alt + W
+}
+
+# Traditional Win32 self-drawn apps (KuGou etc.). Unlike Qt/Chromium apps,
+# these have no fragile show-hide state machine, so restoring the main window
+# with ShowWindow(SW_RESTORE) + SetForegroundWindow is safe and does NOT hang
+# the UI. Their exe is single-instance, so re-launching only spawns a process
+# without opening a window — that is why the taskbar click looked dead.
+SHOWWINDOW_SAFE = {
+    "kugou",
+}
+
+# Main-window class whitelist per app stem. Helper/sub windows of the same app
+# use sibling classes, so we lock the class instead of trusting window area.
+MAIN_WINDOW_CLASSES = {
+    "kugou": ("kugou_ui",),
+}
+
 
 def log(msg):
     try:
@@ -105,6 +129,13 @@ NOISE_CLASSES = {
     "libusb-1.0-windows-hotplug",
     "WxTrayIconMessageWindowClass",
     "ToolTipWindow",
+    # KuGou internal helper windows — AsyncDNSWinClass is full-screen sized
+    # (1920x964) so a naive "biggest window" pick grabs it instead of the
+    # real main window, popping an empty white box.
+    "AsyncDNSWinClass",
+    "Kugou::MediaEventNotifyWindow",
+    "Kugou_infra_WidgetWin_0",
+    "FilterGraphWindow",
     "Windows.UI.Core.CoreWindow",
 }
 
@@ -187,14 +218,46 @@ def is_hung(hwnd, timeout_ms=400):
 
 
 def restart_app(target, pids):
-    """Kill every process of the app, then start it again."""
-    for pid in pids:
-        handle = kernel32.OpenProcess(0x0001, False, pid)  # PROCESS_TERMINATE
-        if handle:
-            kernel32.TerminateProcess(handle, 0)
-            kernel32.CloseHandle(handle)
-    time.sleep(1.5)
+    """Kill the whole process tree (Chromium apps spawn many children), then relaunch."""
+    # taskkill /T /F kills the tree, which TerminateProcess on the root does not.
+    exe = os.path.basename(target)
+    subprocess.run(
+        ["taskkill", "/F", "/T", "/IM", exe],
+        capture_output=True, creationflags=0x08000000,  # CREATE_NO_WINDOW
+    )
+    time.sleep(1.0)
     subprocess.Popen([target], close_fds=True, creationflags=0x00000008)
+
+
+def hotkey_wake_for(target):
+    """Return the wake-hotkey combos for this app, or None if it has none.
+
+    Matches either the alias key (e.g. 'weixin') or the exe stem.
+    """
+    base = os.path.basename(target).lower()
+    stem = os.path.splitext(base)[0]
+    if stem in HOTKEY_WAKE:
+        return HOTKEY_WAKE[stem]
+    if target.lower() in HOTKEY_WAKE:
+        return HOTKEY_WAKE[target.lower()]
+    return None
+
+
+def send_hotkey(combo):
+    """Simulate a key combo (tuple of virtual-key codes)."""
+    KEYEVENTF_KEYUP = 0x0002
+    for vk in combo:
+        user32.keybd_event(vk, 0, 0, 0)
+    for vk in reversed(combo):
+        user32.keybd_event(vk, 0, KEYEVENTF_KEYUP, 0)
+
+
+def showwindow_safe_for(target):
+    """True when the app is a traditional Win32 self-drawn app whose main
+    window can be safely restored with ShowWindow (no fragile state machine)."""
+    base = os.path.basename(target).lower()
+    stem = os.path.splitext(base)[0]
+    return stem in SHOWWINDOW_SAFE or target.lower() in SHOWWINDOW_SAFE
 
 
 def main():
@@ -209,6 +272,62 @@ def main():
     log(f"target={target!r} pids={sorted(pids)}")
 
     if pids:
+        # Apps with a wake hotkey (Weixin/KuGou): send it. This is their own
+        # sanctioned wake path — never re-launch (Weixin opens a NEW login
+        # window) and never force ShowWindow on a hidden window (freezes Qt UI).
+        combos = hotkey_wake_for(target)
+        if combos:
+            wins = windows_for_pids(pids)
+            visible_main = any(
+                w["visible"] and w["title"] for w in wins if w["area"] > 40000
+            )
+            if visible_main:
+                # already on screen -> just bring the biggest titled window up
+                best = max(
+                    (w for w in wins if w["title"]),
+                    key=lambda w: (w["visible"], w["area"]),
+                    default=None,
+                )
+                if best:
+                    log(f"already visible, focusing hwnd={best['hwnd']}")
+                    bring_to_front(best["hwnd"])
+                    return 0
+            log(f"hidden -> sending wake hotkey {combos[0]}")
+            send_hotkey(combos[0])
+            return 0
+
+        # Traditional Win32 self-drawn apps (KuGou): safe to restore the main
+        # window directly. Re-launching only spawns a process with no window.
+        if showwindow_safe_for(target):
+            wins = windows_for_pids(pids)
+            for winfo in wins:
+                log(f"  window visible={winfo['visible']} area={winfo['area']} class={winfo['class']!r} title={winfo['title']!r}")
+            # Pick the real main window: it must match a known main-window class
+            # and carry the app name in its title. Area alone is unreliable —
+            # helper windows (AsyncDNSWinClass) can be larger than the main one.
+            mainwins = [
+                w for w in wins
+                if w["class"] in MAIN_WINDOW_CLASSES.get(
+                    os.path.splitext(os.path.basename(target).lower())[0], ()
+                )
+                and w["area"] > 40000
+                and not any(
+                    bad in w["title"]
+                    for bad in ("桌面歌词", "消息中心", "传歌", "歌单信息",
+                                "歌曲信息", "专辑信息", "手机传歌")
+                )
+            ]
+            best = max(
+                mainwins,
+                key=lambda w: (w["visible"], bool(w["title"]), w["area"]),
+                default=None,
+            )
+            if best:
+                log(f"showwindow-safe app, restoring hwnd={best['hwnd']} class={best['class']!r}")
+                bring_to_front(best["hwnd"])
+                return 0
+            log("showwindow-safe app but no main window found, launching anyway")
+
         wins = windows_for_pids(pids)
         # visible + titled first, then biggest
         wins.sort(key=lambda x: (x["visible"], bool(x["title"]), x["area"]), reverse=True)
