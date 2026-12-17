@@ -2,9 +2,15 @@
 1. keep the app-preview popup above the dock;
 2. hide the preview quickly after the cursor leaves;
 3. keep the Seelen settings window invisible right after a restart (WinEvent hook,
-   so it is hidden the moment it is shown instead of flashing).
+   so it is hidden the moment it is shown instead of flashing);
+4. watchdog: if dock/toolbar windows vanish while seelen-ui is still running
+   (e.g. after a display hot-plug, Seelen 2.8.13 fails to recreate them with
+   WebviewLabelAlreadyExists), restart seelen-ui to bring them back.
 """
 import ctypes
+import json
+import os
+import subprocess
 import time
 from ctypes import wintypes as w
 
@@ -28,6 +34,79 @@ DOCK_TITLES = {"停靠栏/任务栏", "Dock", "Taskbar"}
 SETTINGS_TITLES = {"Seelen UI 设置", "Seelen UI Settings"}
 LEAVE_GRACE = 0.06  # seconds outside before hiding the preview
 SETTINGS_GRACE = 25.0  # keep settings hidden for N seconds after Seelen (re)starts
+DOCK_MISSING_GRACE = 35.0  # let widgets load this long before treating a missing dock as broken
+WATCHDOG_INTERVAL = 2.0
+RESTART_COOLDOWN = 90.0
+
+_WATCHDOG_LOG = os.path.join(
+    os.environ.get("LOCALAPPDATA", ""), "SeelenTools", "watchdog.log"
+)
+
+
+def log(msg):
+    try:
+        os.makedirs(os.path.dirname(_WATCHDOG_LOG), exist_ok=True)
+        with open(_WATCHDOG_LOG, "a", encoding="utf-8") as f:
+            f.write(time.strftime("%Y-%m-%d %H:%M:%S ") + msg + "\n")
+    except OSError:
+        pass
+
+
+def dock_enabled_in_settings():
+    """True/False from settings.json; None if unreadable (then do not act)."""
+    path = os.path.join(
+        os.environ.get("APPDATA", ""), "com.seelen.seelen-ui", "settings.json"
+    )
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+        return bool(data.get("byWidget", {}).get("@seelen/weg", {}).get("enabled", False))
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+def has_dock_window():
+    found = False
+
+    def cb(hwnd, _):
+        nonlocal found
+        if _class(hwnd) == "Tauri Window" and _title(hwnd) in DOCK_TITLES:
+            found = True
+            return False
+        return True
+
+    user32.EnumWindows(EnumProc(cb), 0)
+    return found
+
+
+def seelen_exe_path(pid):
+    """Resolve seelen-ui.exe path; fall back to the default install location."""
+    PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+    h = kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
+    if h:
+        try:
+            size = w.DWORD(1024)
+            buf = ctypes.create_unicode_buffer(1024)
+            if kernel32.QueryFullProcessImageNameW(h, 0, buf, ctypes.byref(size)):
+                return buf.value
+        finally:
+            kernel32.CloseHandle(h)
+    default = r"C:\Program Files\Seelen\Seelen UI\seelen-ui.exe"
+    return default if os.path.exists(default) else ""
+
+
+def restart_seelen(pid):
+    exe = seelen_exe_path(pid)
+    if not exe:
+        log("watchdog: dock missing but seelen-ui.exe path unknown; skip restart")
+        return False
+    log(f"watchdog: dock window missing (pid={pid}); restarting seelen-ui")
+    subprocess.run(["taskkill", "/F", "/IM", "seelen-ui.exe"], capture_output=True)
+    time.sleep(1.5)
+    subprocess.Popen(
+        [exe], cwd=os.path.dirname(exe), close_fds=True, creationflags=0x00000008
+    )
+    return True
 
 EnumProc = ctypes.WINFUNCTYPE(w.BOOL, w.HWND, w.LPARAM)
 WinEventProc = ctypes.WINFUNCTYPE(None, w.HANDLE, w.DWORD, w.HWND, w.LONG, w.LONG, w.DWORD, w.DWORD)
@@ -62,6 +141,12 @@ kernel32.CreateToolhelp32Snapshot.restype = w.HANDLE
 kernel32.CreateToolhelp32Snapshot.argtypes = [w.DWORD, w.DWORD]
 kernel32.Process32FirstW.argtypes = [w.HANDLE, ctypes.POINTER(PROCESSENTRY32W)]
 kernel32.Process32NextW.argtypes = [w.HANDLE, ctypes.POINTER(PROCESSENTRY32W)]
+kernel32.OpenProcess.restype = w.HANDLE
+kernel32.OpenProcess.argtypes = [w.DWORD, w.BOOL, w.DWORD]
+kernel32.QueryFullProcessImageNameW.restype = w.BOOL
+kernel32.QueryFullProcessImageNameW.argtypes = [
+    w.HANDLE, w.DWORD, w.LPWSTR, ctypes.POINTER(w.DWORD)
+]
 
 
 def seelen_pid():
@@ -191,6 +276,8 @@ def main():
     last_pid = 0
     closed_settings = set()
     msg = MSG()
+    last_watchdog = 0.0
+    last_restart = 0.0
 
     while True:
         # dispatch WinEvent callbacks
@@ -209,6 +296,23 @@ def main():
             state["second_launch_at"] = time.time()
 
         previews, docks, settings = scan()
+
+        # watchdog: seelen-ui alive but its dock/toolbar windows never came back
+        # (Seelen 2.8.13 loses widget webviews on display hot-plug / Explorer change)
+        now = time.time()
+        if (
+            pid
+            and now - last_watchdog >= WATCHDOG_INTERVAL
+            and now - state["started_at"] >= DOCK_MISSING_GRACE
+            and now - last_restart >= RESTART_COOLDOWN
+        ):
+            last_watchdog = now
+            if dock_enabled_in_settings() and not has_dock_window():
+                if restart_seelen(pid):
+                    last_restart = now
+                    state["started_at"] = now
+                    time.sleep(0.05)
+                    continue
 
         # fallback: close any settings window that slipped past the hook
         recent = time.time() - state["second_launch_at"] < 3.0

@@ -244,6 +244,7 @@ relaunch:
 - 唤醒助手 `dock-focus.py` 修复：
   - **微信**：不再强行 `ShowWindow`（会跟 Qt 状态机冲突导致假死），也不再重拉 exe（会弹新登录框）；改为发送微信官方全局唤起快捷键 `Ctrl+Alt+W`
   - **酷狗音乐**：排除 `AsyncDNSWindow` 等后台辅助窗口，锁定 `kugou_ui` 主窗，点 Dock 图标一次即可唤起主窗
+- 守护脚本 `preview-topmost.py` 新增**看门狗**：Seelen 进程还在但 Dock/顶栏窗口消失超过 35 秒（例如显示器热插拔、显卡驱动更新后 webview 重建失败），自动重启 Seelen 恢复（冷却 90 秒，日志 `%LOCALAPPDATA%\SeelenTools\watchdog.log`）
 
 ### v1.2.1
 - **供应链安全**：联网安装前校验 Seelen 安装包的 Windows 数字签名，签名无效直接中止
